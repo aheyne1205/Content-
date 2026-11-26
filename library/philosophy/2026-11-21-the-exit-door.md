@@ -1,5 +1,5 @@
 # There's a door that opens right when it gets hardest.
-Pillar: philosophy · Format: Talking head reel · Status: idea
+Pillar: philosophy · Genre: Thought-provoking · Format: Talking head reel · Status: idea
 Source dump: chat-2026-11-21-levels
 
 ## Hooks

@@ -1,5 +1,5 @@
 # Your reality is just your perspective.
-Pillar: philosophy · Format: Running/training reel · Status: idea
+Pillar: philosophy · Genre: Perspective · Format: Running/training reel · Status: idea
 Source dump: 29q48srl8u8urhjhgoa2
 
 ## Hooks

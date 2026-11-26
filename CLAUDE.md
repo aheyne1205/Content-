@@ -2,7 +2,7 @@
 
 The owner only dumps raw thoughts into the Rebuild Notebook page. All sorting happens here. Keep his side dead simple.
 
-- Page: https://claude.ai/artifact/DvufVb7XNUjkStZvAfNpNL (source `app/index.html`). Don't add features to it without being asked. It's one screen: a box, a mic, a Dump it button, then his dumps listed underneath with a "Sort them for me" button.
+- Page: https://claude.ai/artifact/DvufVb7XNUjkStZvAfNpNL (source `app/index.html`). Don't add features to it without being asked. It's one screen: a box, a mic, a Dump it button, then his content grouped by genre (pieces carry a Posted tick and Instagram link), with his original dumps folded away at the bottom for Edit/Delete.
 - Dumps live in the page's database, collection `dumps`: `{raw, createdAt, sorted, pieces?}`. The page's sort button writes `pieces` (hooks, script, caption, hashtags, carousel, quote, story, pillar, format) and sets `sorted: true`.
 - A back-end sort below does the same job from a session. When you do it, also write the `pieces` array onto the dump so he sees it on his phone.
 - Each piece can carry `posted: true`, `postedAt` and `igUrl` (set by his Posted tick on the page). Never drop these when rewriting a dump's `pieces`. Before sorting, look at what's already posted and don't repeat the same angle. A fresh take on the same idea is fine; say so.
@@ -20,6 +20,17 @@ The owner only dumps raw thoughts into the Rebuild Notebook page. All sorting ha
 
 `owning-it`, `pit-and-back`, `dad-from-1900km`, `training-discipline`, `philosophy`, `people-can-change`, `building-the-empire`, `leading-people`
 
+## Genres (the type of video, one per piece, stored as `genre`)
+
+- `Perspective`: flips how you see something
+- `Thought-provoking`: makes them stop and sit with it
+- `Raw story`: a real moment from his life, told straight
+- `Lesson learned`: a clear takeaway to use today
+- `Motivation`: fire, get up and keep going
+- `Leadership`: leading yourself, a team or a family
+
+The page groups everything by genre, so every piece needs one.
+
 ## Voice
 
 Keep it raw, direct, first person and Australian. Keep his swearing if he swears. Reuse his own phrases. No guru-speak, no emojis, no invented facts.
@@ -34,7 +45,7 @@ Anything touching suicide or self-harm: write about surviving and hope, never me
 
 ```
 # <Hook 1>
-Pillar: <pillar> · Format: <Talking head reel | Running/training reel | Carousel | Quote post> · Status: idea
+Pillar: <pillar> · Genre: <genre> · Format: <Talking head reel | Running/training reel | Carousel | Quote post> · Status: idea
 Source dump: <dump id>
 
 ## Hooks

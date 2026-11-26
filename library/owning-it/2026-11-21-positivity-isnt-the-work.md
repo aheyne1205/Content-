@@ -1,5 +1,5 @@
 # I tried to grow through positivity only. It didn't work.
-Pillar: owning-it · Format: Talking head reel · Status: idea
+Pillar: owning-it · Genre: Lesson learned · Format: Talking head reel · Status: idea
 Source dump: chat-2026-11-21-levels
 
 ## Hooks

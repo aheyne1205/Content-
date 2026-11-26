@@ -79,6 +79,15 @@ ol,ul{margin:0;padding-left:1.3em}
 .link-row button{border-radius:6px;padding:8px 12px;font:600 .85rem var(--body);cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
 .piece-wrap.posted .hook{opacity:.65}
 .pill.posted{color:var(--good)}
+.genre-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
+.genre-head h3{font-family:var(--display);font-weight:400;font-size:1.3rem;text-transform:uppercase;letter-spacing:.02em;margin:0;color:var(--accent)}
+.genre-sub{margin:-6px 0 2px;color:var(--muted);font-size:.85rem}
+.genre{display:flex;flex-direction:column;gap:10px}
+.genre .piece-wrap{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.genre details.piece{border-top:0;padding-top:0}
+details.all{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+details.all > summary{cursor:pointer;font-weight:600;color:var(--muted);margin-bottom:10px}
+details.all .dump{margin-top:10px}
 .edit{display:flex;flex-direction:column;gap:8px}
 .edit textarea{min-height:180px;font-size:1rem}
 .edit textarea.note{min-height:80px}
@@ -100,7 +109,7 @@ ol,ul{margin:0;padding-left:1.3em}
   </div>
   <p class="status" id="status" role="status"></p>
 
-  <div class="list-head"><h2>Your dumps</h2><span class="count" id="count"></span></div>
+  <div class="list-head"><h2>Your content</h2><span class="count" id="count"></span></div>
   <button class="btn" id="sortAll">Sort them for me</button>
   <div class="list" id="list"><p class="empty">Loading your dumps…</p></div>
 
@@ -181,7 +190,7 @@ function usedEl(d,i,p){
 function pieceEl(p,dump,i){
   const pillar=PILLARS[p.pillar]||PILLARS[OLD[p.pillar]]||"";
   const d=el("details",{class:"piece"},el("summary",{},
-    el("span",{class:"meta"},p.posted?el("span",{class:"pill posted",text:"Posted"}):null,pillar?el("span",{class:"pill",text:pillar}):null,p.format?el("span",{class:"pill",text:p.format}):null),
+    el("span",{class:"meta"},p.posted?el("span",{class:"pill posted",text:"Posted"}):null,el("span",{class:"pill",text:when(dump.createdAt)}),pillar?el("span",{class:"pill",text:pillar}):null,p.format?el("span",{class:"pill",text:p.format}):null),
     el("span",{class:"hook",text:(p.hooks&&p.hooks[0])||p.title||"Untitled"}),
     el("span",{class:"tap",text:"Tap for script, caption & more"})));
   if(p.hooks&&p.hooks.length>1)d.append(sec("Other hooks",listOf("ul",p.hooks.slice(1)),p.hooks.join("\n")));
@@ -201,26 +210,50 @@ function delEl(d){
   }
   const b=el("button",{class:"del",text:"Delete"});b.onclick=()=>{confirmId=d.id;render()};return b;
 }
+const GENRES={"Perspective":"Flip how you see something","Thought-provoking":"Makes them stop and sit with it","Raw story":"A real moment from your life, told straight","Lesson learned":"A clear takeaway someone can use today","Motivation":"Fire. Get up and keep going","Leadership":"Leading yourself, your team, your family"};
+let allOpen=false;
+function dumpCard(d){
+  const ps=Array.isArray(d.pieces)?d.pieces:[];
+  const card=el("article",{class:"dump "+(d.sorted?"sorted":"waiting")},
+    el("div",{class:"meta"},el("span",{class:"pill",text:when(d.createdAt)}),
+      d.sorted?el("span",{class:"pill done",text:ps.length?`${ps.length} piece${ps.length>1?"s":""} made`:"Sorted"}):el("span",{class:"pill wait",text:"Waiting to sort"})),
+    editingId===d.id?editEl(d):el("p",{class:"raw",text:d.raw}));
+  if(editingId!==d.id){
+    const eb=el("button",{class:"del",text:"Edit"});eb.onclick=()=>{editingId=d.id;confirmId=null;render()};
+    card.append(el("div",{class:"acts"},eb,delEl(d)));
+  }
+  return card;
+}
 function render(){
   const list=$("list");list.replaceChildren();
   const waiting=dumps.filter(d=>!d.sorted).length;
+  if(dumps.length){
+    const wd=dumps.filter(d=>!d.sorted);
+    if(wd.length){list.append(el("div",{class:"genre-head"},el("h3",{text:"Waiting to sort"}),el("span",{class:"count",text:String(wd.length)})));wd.forEach(d=>list.append(dumpCard(d)))}
+    const groups={};
+    dumps.filter(d=>d.sorted).forEach(d=>(d.pieces||[]).forEach((p,i)=>{const g=GENRES[p.genre]?p.genre:"Other";(groups[g]=groups[g]||[]).push([p,d,i])}));
+    for(const g of [...Object.keys(GENRES),"Other"]){
+      const items=groups[g];if(!items)continue;
+      const left=items.filter(([p])=>!p.posted).length;
+      list.append(el("div",{class:"genre-head"},el("h3",{text:g}),el("span",{class:"count",text:`${items.length} · ${left} to film`})));
+      if(GENRES[g])list.append(el("p",{class:"genre-sub",text:GENRES[g]}));
+      const box=el("div",{class:"genre"});items.forEach(([p,d,i])=>box.append(pieceEl(p,d,i)));list.append(box);
+    }
+    const sd=dumps.filter(d=>d.sorted);
+    if(sd.length){
+      const det=el("details",{class:"all"},el("summary",{text:`Your original dumps (${sd.length}) · edit or delete`}));
+      if(allOpen||sd.some(d=>d.id===editingId||d.id===confirmId))det.open=true;
+      det.addEventListener("toggle",()=>{allOpen=det.open});
+      sd.forEach(d=>det.append(dumpCard(d)));list.append(det);
+    }
+  }
+  renderTop(waiting);
+}
+function renderTop(waiting){
   $("count").textContent=dumps.length?`${dumps.length} saved · ${waiting} waiting`:"";
   const sb=$("sortAll");sb.hidden=false;
   if(!sorting){sb.disabled=!waiting;sb.textContent=!waiting?"All sorted. Dump something new.":waiting>1?`Sort all ${waiting} for me`:"Sort it for me"}
-  if(!dumps.length){list.append(el("p",{class:"empty",text:"Nothing here yet. Your first dump shows up right here."}));return}
-  for(const d of dumps){
-    const ps=Array.isArray(d.pieces)?d.pieces:[];
-    const card=el("article",{class:"dump "+(d.sorted?"sorted":"waiting")},
-      el("div",{class:"meta"},el("span",{class:"pill",text:when(d.createdAt)}),
-        d.sorted?el("span",{class:"pill done",text:ps.length?`${ps.length} piece${ps.length>1?"s":""} ready`:"Sorted"}):el("span",{class:"pill wait",text:"Waiting to sort"})),
-      editingId===d.id?editEl(d):el("p",{class:"raw",text:d.raw}));
-    if(editingId!==d.id){
-      ps.forEach((p,i)=>card.append(pieceEl(p,d,i)));
-      const eb=el("button",{class:"del",text:"Edit"});eb.onclick=()=>{editingId=d.id;confirmId=null;render()};
-      card.append(el("div",{class:"acts"},eb,delEl(d)));
-    }
-    list.append(card);
-  }
+  if(!dumps.length)$("list").append(el("p",{class:"empty",text:"Nothing here yet. Your first dump shows up right here."}));
 }
 
 /* ---------- save ---------- */
@@ -248,10 +281,10 @@ PILLARS (pick one id): ${Object.keys(PILLARS).join(", ")}
 SAFETY: if it touches suicide or self-harm, speak about surviving and hope, never methods, and end the caption with: "If you're in a dark place right now, call Lifeline on 13 11 14. Seriously. Make the call."
 
 Split the dump into 1-4 pieces, one clear idea each. Each piece:
-hooks (3 opening lines under 12 words), format ("Talking head reel" | "Running/training reel" | "Carousel" | "Quote post"), script (30-60s spoken, short lines: hook, the moment, the lesson, a closing line that hits), caption (60-150 words, ends with a question or challenge), hashtags (5-8, no spaces), carousel (5-7 short slides), quote (under 15 words), story (one Story prompt or poll).
+genre (the type of video, pick one: "Perspective" flips how you see something | "Thought-provoking" makes them stop and sit with it | "Raw story" a real moment told straight | "Lesson learned" a clear takeaway to use today | "Motivation" fire, keep going | "Leadership" leading yourself, a team or a family), hooks (3 opening lines under 12 words), format ("Talking head reel" | "Running/training reel" | "Carousel" | "Quote post"), script (30-60s spoken, short lines: hook, the moment, the lesson, a closing line that hits), caption (60-150 words, ends with a question or challenge), hashtags (5-8, no spaces), carousel (5-7 short slides), quote (under 15 words), story (one Story prompt or poll).
 
 Reply with only JSON:
-{"pieces":[{"title":"","pillar":"people-can-change","format":"","hooks":[""],"script":"","caption":"","hashtags":[""],"carousel":[""],"quote":"","story":""}]}
+{"pieces":[{"title":"","pillar":"people-can-change","genre":"Perspective","format":"","hooks":[""],"script":"","caption":"","hashtags":[""],"carousel":[""],"quote":"","story":""}]}
 
 ${note?`HIS NOTES ON WHAT TO CHANGE (follow these):\n${note}\n\n`:""}THE DUMP:
 """
@@ -261,7 +294,7 @@ ${raw}
 function clean(res){
   const arr=res&&Array.isArray(res.pieces)?res.pieces:Array.isArray(res)?res:[];
   const S=v=>typeof v==="string"?v.trim():"",A=v=>Array.isArray(v)?v.map(S).filter(Boolean):[];
-  return arr.slice(0,4).map(p=>({title:S(p.title),pillar:PILLARS[p.pillar]?p.pillar:"people-can-change",format:S(p.format),hooks:A(p.hooks),script:S(p.script),caption:S(p.caption),hashtags:A(p.hashtags).map(h=>h.replace(/\s+/g,"")),carousel:A(p.carousel),quote:S(p.quote),story:S(p.story)})).filter(p=>p.hooks.length||p.script);
+  return arr.slice(0,4).map(p=>({title:S(p.title),pillar:PILLARS[p.pillar]?p.pillar:"people-can-change",genre:GENRES[S(p.genre)]?S(p.genre):"Perspective",format:S(p.format),hooks:A(p.hooks),script:S(p.script),caption:S(p.caption),hashtags:A(p.hashtags).map(h=>h.replace(/\s+/g,"")),carousel:A(p.carousel),quote:S(p.quote),story:S(p.story)})).filter(p=>p.hooks.length||p.script);
 }
 $("sortAll").onclick=async()=>{
   if(sorting)return;

@@ -1,5 +1,5 @@
 # If I like you, I'm texting you back. Straight away.
-Pillar: owning-it · Format: Talking head reel · Status: idea
+Pillar: owning-it · Genre: Lesson learned · Format: Talking head reel · Status: idea
 Source dump: 29q48srl8u8urhjhgoa2
 
 ## Hooks

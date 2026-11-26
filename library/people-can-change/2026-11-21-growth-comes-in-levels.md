@@ -1,5 +1,5 @@
 # You think you've passed the test. Then life sends it back harder.
-Pillar: people-can-change · Format: Running/training reel · Status: idea
+Pillar: people-can-change · Genre: Motivation · Format: Running/training reel · Status: idea
 Source dump: chat-2026-11-21-levels
 
 ## Hooks
