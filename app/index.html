@@ -67,6 +67,18 @@ ol,ul{margin:0;padding-left:1.3em}
 .confirm{display:flex;gap:10px;align-items:center;font-size:.85rem;flex-wrap:wrap}
 .confirm button{border-radius:4px;padding:5px 10px;font:600 .8rem var(--body);cursor:pointer;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
 .acts{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.used{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px}
+.tick{display:flex;gap:10px;align-items:center;background:none;border:0;color:var(--fg);font:600 .95rem var(--body);cursor:pointer;padding:4px 0}
+.tick .box{width:26px;height:26px;border:2px solid var(--muted);border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:1rem}
+.used.on .tick{color:var(--good)}
+.used.on .tick .box{background:var(--good);border-color:var(--good);color:var(--bg)}
+.ig{color:var(--accent);font-weight:700;text-decoration:none}
+.ig:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.link-row{display:flex;gap:8px;flex:1 1 100%}
+.link-row input{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:9px 10px;font:400 .9rem var(--body)}
+.link-row button{border-radius:6px;padding:8px 12px;font:600 .85rem var(--body);cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.piece-wrap.posted .hook{opacity:.65}
+.pill.posted{color:var(--good)}
 .edit{display:flex;flex-direction:column;gap:8px}
 .edit textarea{min-height:180px;font-size:1rem}
 .edit textarea.note{min-height:80px}
@@ -139,10 +151,37 @@ async function resort(d,btn){
 function copyBtn(text,target){const b=el("button",{class:"copy",text:"COPY"});b.onclick=()=>{const ok=()=>{b.textContent="COPIED";b.classList.add("done");setTimeout(()=>{b.textContent="COPY";b.classList.remove("done")},1500)};const fb=()=>{const r=document.createRange();r.selectNodeContents(target);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="SELECTED"};try{navigator.clipboard.writeText(text).then(ok,fb)}catch{fb()}};return b}
 function sec(title,body,text){return el("div",{class:"sec"},el("div",{class:"sec-head"},el("span",{class:"label",text:title}),copyBtn(text,body)),body)}
 function listOf(tag,items){const l=el(tag);items.forEach(i=>l.append(el("li",{text:i})));return l}
-function pieceEl(p){
+const linkDraft={},linkEditing=new Set();
+async function savePiece(d,i,patch){
+  const pieces=(d.pieces||[]).map((p,n)=>n===i?{...p,...patch}:p);
+  try{await db.doc("dumps/"+d.id).update({pieces})}catch(e){say("Couldn't save: "+(e.message||e.code),"err")}
+}
+function usedEl(d,i,p){
+  const key=d.id+"-"+i,box=el("div",{class:"used"+(p.posted?" on":"")});
+  const tick=el("button",{class:"tick","aria-pressed":String(!!p.posted)},el("span",{class:"box","aria-hidden":"true",text:p.posted?"✓":""}),el("span",{text:p.posted?`Posted ${when(p.postedAt)}`:"Mark as posted"}));
+  tick.onclick=()=>savePiece(d,i,p.posted?{posted:false}:{posted:true,postedAt:Date.now()});
+  box.append(tick);
+  if(!p.posted)return box;
+  if(p.igUrl&&!linkEditing.has(key)){
+    const ch=el("button",{class:"del",text:"Change link"});ch.onclick=()=>{linkEditing.add(key);linkDraft[key]=p.igUrl;render()};
+    box.append(el("a",{class:"ig",href:p.igUrl,target:"_blank",rel:"noopener",text:"View on Instagram ↗"}),ch);
+    return box;
+  }
+  const inp=el("input",{type:"url",id:"ig-"+key,inputmode:"url",placeholder:"Paste the Instagram link (optional)","aria-label":"Instagram link"});
+  inp.value=linkDraft[key]||"";inp.oninput=()=>linkDraft[key]=inp.value;
+  const sv=el("button",{text:"Save"});
+  sv.onclick=async()=>{
+    const v=(linkDraft[key]||"").trim();
+    if(v&&!/^https:\/\//i.test(v)){say("That doesn't look like a link. In Instagram tap ⋯ on the post, then Copy link.","err");return}
+    linkEditing.delete(key);delete linkDraft[key];await savePiece(d,i,{igUrl:v});
+  };
+  box.append(el("div",{class:"link-row"},inp,sv));
+  return box;
+}
+function pieceEl(p,dump,i){
   const pillar=PILLARS[p.pillar]||PILLARS[OLD[p.pillar]]||"";
   const d=el("details",{class:"piece"},el("summary",{},
-    el("span",{class:"meta"},pillar?el("span",{class:"pill",text:pillar}):null,p.format?el("span",{class:"pill",text:p.format}):null),
+    el("span",{class:"meta"},p.posted?el("span",{class:"pill posted",text:"Posted"}):null,pillar?el("span",{class:"pill",text:pillar}):null,p.format?el("span",{class:"pill",text:p.format}):null),
     el("span",{class:"hook",text:(p.hooks&&p.hooks[0])||p.title||"Untitled"}),
     el("span",{class:"tap",text:"Tap for script, caption & more"})));
   if(p.hooks&&p.hooks.length>1)d.append(sec("Other hooks",listOf("ul",p.hooks.slice(1)),p.hooks.join("\n")));
@@ -151,7 +190,7 @@ function pieceEl(p){
   if(p.carousel&&p.carousel.length)d.append(sec("Carousel slides",listOf("ol",p.carousel),p.carousel.map((s,i)=>`Slide ${i+1}: ${s}`).join("\n")));
   if(p.quote)d.append(sec("Quote card",el("p",{class:"text",text:p.quote}),p.quote));
   if(p.story)d.append(sec("Story prompt",el("p",{class:"text",text:p.story}),p.story));
-  return d;
+  return el("div",{class:"piece-wrap"+(p.posted?" posted":"")},d,usedEl(dump,i,p));
 }
 function delEl(d){
   if(confirmId===d.id){
@@ -176,7 +215,7 @@ function render(){
         d.sorted?el("span",{class:"pill done",text:ps.length?`${ps.length} piece${ps.length>1?"s":""} ready`:"Sorted"}):el("span",{class:"pill wait",text:"Waiting to sort"})),
       editingId===d.id?editEl(d):el("p",{class:"raw",text:d.raw}));
     if(editingId!==d.id){
-      ps.forEach(p=>card.append(pieceEl(p)));
+      ps.forEach((p,i)=>card.append(pieceEl(p,d,i)));
       const eb=el("button",{class:"del",text:"Edit"});eb.onclick=()=>{editingId=d.id;confirmId=null;render()};
       card.append(el("div",{class:"acts"},eb,delEl(d)));
     }

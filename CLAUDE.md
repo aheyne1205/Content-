@@ -5,6 +5,7 @@ The owner only dumps raw thoughts into the Rebuild Notebook page. All sorting ha
 - Page: https://claude.ai/artifact/DvufVb7XNUjkStZvAfNpNL (source `app/index.html`). Don't add features to it without being asked. It's one screen: a box, a mic, a Dump it button, then his dumps listed underneath with a "Sort them for me" button.
 - Dumps live in the page's database, collection `dumps`: `{raw, createdAt, sorted, pieces?}`. The page's sort button writes `pieces` (hooks, script, caption, hashtags, carousel, quote, story, pillar, format) and sets `sorted: true`.
 - A back-end sort below does the same job from a session. When you do it, also write the `pieces` array onto the dump so he sees it on his phone.
+- Each piece can carry `posted: true`, `postedAt` and `igUrl` (set by his Posted tick on the page). Never drop these when rewriting a dump's `pieces`. Before sorting, look at what's already posted and don't repeat the same angle. A fresh take on the same idea is fine; say so.
 - His story and voice live in `settings/profile` (`text`). Read it before writing anything.
 
 ## When he says "sort my dumps" (or similar)
